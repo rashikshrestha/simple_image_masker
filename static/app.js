@@ -39,6 +39,20 @@ function updateBrushCursorSize() {
   brushCursor.style.height = `${diameter}px`;
 }
 
+function setBrushSize(value) {
+  const minBrush = Number(brushSizeInput.min || 1);
+  const maxBrush = Number(brushSizeInput.max || 100);
+  const clamped = Math.max(minBrush, Math.min(maxBrush, value));
+  brushSizeInput.value = String(clamped);
+  brushSizeValue.textContent = String(clamped);
+  updateBrushCursorSize();
+}
+
+function adjustBrushSize(delta) {
+  const current = Number(brushSizeInput.value);
+  setBrushSize(current + delta);
+}
+
 function showBrushCursor(event) {
   if (event.pointerType === "touch") {
     return;
@@ -306,8 +320,7 @@ clearBtn.addEventListener("click", () => {
 });
 
 brushSizeInput.addEventListener("input", () => {
-  brushSizeValue.textContent = brushSizeInput.value;
-  updateBrushCursorSize();
+  setBrushSize(Number(brushSizeInput.value));
 });
 
 editorCanvas.addEventListener("pointerdown", startDraw);
@@ -326,12 +339,24 @@ editorCanvas.addEventListener("pointercancel", () => {
 window.addEventListener("resize", updateBrushCursorSize);
 
 window.addEventListener("keydown", async (event) => {
-  if (event.key === "ArrowLeft") {
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+
+  const key = event.key.toLowerCase();
+
+  if (event.key === "ArrowLeft" || key === "a") {
     event.preventDefault();
     await navigateWithAutoSave(currentIndex - 1);
-  } else if (event.key === "ArrowRight") {
+  } else if (event.key === "ArrowRight" || key === "d") {
     event.preventDefault();
     await navigateWithAutoSave(currentIndex + 1);
+  } else if (key === "q") {
+    event.preventDefault();
+    adjustBrushSize(-10);
+  } else if (key === "e") {
+    event.preventDefault();
+    adjustBrushSize(10);
   }
 });
 
