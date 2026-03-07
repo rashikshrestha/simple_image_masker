@@ -12,11 +12,46 @@ const brushSizeValue = document.getElementById("brushSizeValue");
 const imageElement = new Image();
 const maskCanvas = document.createElement("canvas");
 const maskCtx = maskCanvas.getContext("2d");
+const previewCanvas = document.createElement("canvas");
+const previewCtx = previewCanvas.getContext("2d");
+const brushCursor = document.createElement("div");
+brushCursor.className = "brush-cursor";
+document.body.appendChild(brushCursor);
 
 let imageList = [];
 let currentIndex = 0;
 let isDrawing = false;
 let lastPoint = null;
+
+function getBrushCursorDiameter() {
+  const brushSize = Number(brushSizeInput.value);
+  const rect = editorCanvas.getBoundingClientRect();
+  if (editorCanvas.width === 0 || rect.width === 0) {
+    return brushSize;
+  }
+  const scale = rect.width / editorCanvas.width;
+  return brushSize * scale;
+}
+
+function updateBrushCursorSize() {
+  const diameter = getBrushCursorDiameter();
+  brushCursor.style.width = `${diameter}px`;
+  brushCursor.style.height = `${diameter}px`;
+}
+
+function showBrushCursor(event) {
+  if (event.pointerType === "touch") {
+    return;
+  }
+  updateBrushCursorSize();
+  brushCursor.style.display = "block";
+  brushCursor.style.left = `${event.clientX}px`;
+  brushCursor.style.top = `${event.clientY}px`;
+}
+
+function hideBrushCursor() {
+  brushCursor.style.display = "none";
+}
 
 function setStatus(message) {
   statusEl.textContent = message;
@@ -49,9 +84,16 @@ function drawComposite() {
   editorCtx.clearRect(0, 0, editorCanvas.width, editorCanvas.height);
   editorCtx.drawImage(imageElement, 0, 0);
 
+  previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+  previewCtx.drawImage(maskCanvas, 0, 0);
+  previewCtx.globalCompositeOperation = "source-in";
+  previewCtx.fillStyle = "#ff0000";
+  previewCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+  previewCtx.globalCompositeOperation = "source-over";
+
   editorCtx.save();
-  editorCtx.globalAlpha = 0.45;
-  editorCtx.drawImage(maskCanvas, 0, 0);
+  editorCtx.globalAlpha = 0.65;
+  editorCtx.drawImage(previewCanvas, 0, 0);
   editorCtx.restore();
 }
 
@@ -64,6 +106,8 @@ function setCanvasSize(width, height) {
   editorCanvas.height = height;
   maskCanvas.width = width;
   maskCanvas.height = height;
+  previewCanvas.width = width;
+  previewCanvas.height = height;
 }
 
 async function fetchImageList() {
@@ -105,6 +149,7 @@ function startDraw(event) {
   if (!imageList.length) {
     return;
   }
+  showBrushCursor(event);
   isDrawing = true;
   const point = getCanvasPoint(event);
   lastPoint = point;
@@ -113,6 +158,7 @@ function startDraw(event) {
 }
 
 function moveDraw(event) {
+  showBrushCursor(event);
   if (!isDrawing || !lastPoint) {
     return;
   }
@@ -257,13 +303,23 @@ clearBtn.addEventListener("click", () => {
 
 brushSizeInput.addEventListener("input", () => {
   brushSizeValue.textContent = brushSizeInput.value;
+  updateBrushCursorSize();
 });
 
 editorCanvas.addEventListener("pointerdown", startDraw);
 editorCanvas.addEventListener("pointermove", moveDraw);
 editorCanvas.addEventListener("pointerup", stopDraw);
-editorCanvas.addEventListener("pointerleave", stopDraw);
-editorCanvas.addEventListener("pointercancel", stopDraw);
+editorCanvas.addEventListener("pointerenter", showBrushCursor);
+editorCanvas.addEventListener("pointerleave", () => {
+  stopDraw();
+  hideBrushCursor();
+});
+editorCanvas.addEventListener("pointercancel", () => {
+  stopDraw();
+  hideBrushCursor();
+});
+
+window.addEventListener("resize", updateBrushCursorSize);
 
 window.addEventListener("keydown", async (event) => {
   if (event.key === "ArrowLeft") {
