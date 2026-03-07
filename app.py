@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request, send_from_directory
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 LOSSY_EXTENSIONS = {".jpg", ".jpeg", ".webp"}
@@ -76,7 +76,9 @@ def create_app(input_dir: Path, output_dir: Path) -> Flask:
         output_path = get_mask_path(image_path)
 
         with Image.open(uploaded_mask.stream) as mask:
-            binary_mask = mask.convert("L").point(lambda pixel: 255 if pixel >= 128 else 0, mode="1").convert("L")
+            binary_mask = mask.convert("L").point(lambda pixel: 255 if pixel >= 128 else 0)
+            binary_mask = binary_mask.filter(ImageFilter.MedianFilter(size=3))
+            binary_mask = binary_mask.point(lambda pixel: 255 if pixel >= 128 else 0)
             if output_path.suffix.lower() == ".png":
                 binary_mask.save(output_path, format="PNG")
             elif output_path.suffix.lower() == ".bmp":

@@ -188,18 +188,22 @@ async function loadExistingMask(filename) {
     tempCanvas.width = maskCanvas.width;
     tempCanvas.height = maskCanvas.height;
     const tempCtx = tempCanvas.getContext("2d");
+    tempCtx.imageSmoothingEnabled = false;
     tempCtx.drawImage(maskImage, 0, 0, tempCanvas.width, tempCanvas.height);
 
     const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
     const data = imageData.data;
     for (let i = 0; i < data.length; i += 4) {
-      const value = data[i];
-      if (value > 0) {
+      const value = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      if (value >= 128) {
         data[i] = 255;
         data[i + 1] = 255;
         data[i + 2] = 255;
         data[i + 3] = 255;
       } else {
+        data[i] = 0;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
         data[i + 3] = 0;
       }
     }
