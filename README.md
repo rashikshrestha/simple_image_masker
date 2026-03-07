@@ -43,3 +43,9 @@ Then open `http://127.0.0.1:5000`.
 	- `.png` for `.jpg/.jpeg/.webp` inputs (same stem)
 	- same filename for other supported formats
 - Masks are saved at the original image resolution (not the downscaled editor view)
+
+# ToDos
+- Jump to specific image
+- mask bottom bar
+- invert brush
+- view only mode
