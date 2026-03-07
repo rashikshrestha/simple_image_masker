@@ -10,6 +10,7 @@ A lightweight local web app for creating black-and-white masks for images in a f
 - Uses the same filename for lossless image types; for `.jpg/.jpeg/.webp` inputs, saves as `.png` with the same stem to avoid compression noise
 - Re-opens existing masks if already saved
 - Auto-saves current mask when navigating with Previous/Next
+- Large images are downscaled for editing (max longest side: `1024`) to improve performance
 
 ## Setup
 
@@ -41,3 +42,4 @@ Then open `http://127.0.0.1:5000`.
 - Mask file is saved in output directory:
 	- `.png` for `.jpg/.jpeg/.webp` inputs (same stem)
 	- same filename for other supported formats
+- Masks are saved at the original image resolution (not the downscaled editor view)

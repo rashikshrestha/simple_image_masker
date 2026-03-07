@@ -9,6 +9,8 @@ const statusEl = document.getElementById("status");
 const brushSizeInput = document.getElementById("brushSize");
 const brushSizeValue = document.getElementById("brushSizeValue");
 
+const MAX_VIEW_LONGEST_SIDE = 1024;
+
 const imageElement = new Image();
 const maskCanvas = document.createElement("canvas");
 const maskCtx = maskCanvas.getContext("2d");
@@ -22,6 +24,8 @@ let imageList = [];
 let currentIndex = 0;
 let isDrawing = false;
 let lastPoint = null;
+let originalImageWidth = 0;
+let originalImageHeight = 0;
 
 function getBrushCursorDiameter() {
   const brushSize = Number(brushSizeInput.value);
@@ -96,7 +100,7 @@ function drawComposite() {
   }
 
   editorCtx.clearRect(0, 0, editorCanvas.width, editorCanvas.height);
-  editorCtx.drawImage(imageElement, 0, 0);
+  editorCtx.drawImage(imageElement, 0, 0, editorCanvas.width, editorCanvas.height);
 
   previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
   previewCtx.drawImage(maskCanvas, 0, 0);
@@ -122,6 +126,19 @@ function setCanvasSize(width, height) {
   maskCanvas.height = height;
   previewCanvas.width = width;
   previewCanvas.height = height;
+}
+
+function getViewSize(width, height) {
+  const longestSide = Math.max(width, height);
+  if (longestSide <= MAX_VIEW_LONGEST_SIDE) {
+    return { width, height };
+  }
+
+  const scale = MAX_VIEW_LONGEST_SIDE / longestSide;
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
 }
 
 async function fetchImageList() {
@@ -245,7 +262,11 @@ async function loadImageAt(index) {
     imageElement.onerror = reject;
   });
 
-  setCanvasSize(imageElement.naturalWidth, imageElement.naturalHeight);
+  originalImageWidth = imageElement.naturalWidth;
+  originalImageHeight = imageElement.naturalHeight;
+  const viewSize = getViewSize(originalImageWidth, originalImageHeight);
+
+  setCanvasSize(viewSize.width, viewSize.height);
   resetMask();
   await loadExistingMask(filename);
   drawComposite();
@@ -261,12 +282,13 @@ async function saveMask() {
   setStatus(`Saving ${filename}…`);
 
   const exportCanvas = document.createElement("canvas");
-  exportCanvas.width = maskCanvas.width;
-  exportCanvas.height = maskCanvas.height;
+  exportCanvas.width = originalImageWidth;
+  exportCanvas.height = originalImageHeight;
   const exportCtx = exportCanvas.getContext("2d");
+  exportCtx.imageSmoothingEnabled = false;
   exportCtx.fillStyle = "black";
   exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-  exportCtx.drawImage(maskCanvas, 0, 0);
+  exportCtx.drawImage(maskCanvas, 0, 0, exportCanvas.width, exportCanvas.height);
 
   const blob = await new Promise((resolve) => exportCanvas.toBlob(resolve, "image/png"));
 
