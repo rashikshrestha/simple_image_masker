@@ -29,6 +29,10 @@ input[type="range"] {
   cursor: pointer;
 }
 
+#jumpInput {
+  width: 72px;
+}
+
 .editor-wrap {
   flex: 1;
   display: flex;

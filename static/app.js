@@ -3,6 +3,8 @@ const editorCtx = editorCanvas.getContext("2d");
 
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
+const jumpInput = document.getElementById("jumpInput");
+const jumpBtn = document.getElementById("jumpBtn");
 const clearBtn = document.getElementById("clearBtn");
 const counter = document.getElementById("counter");
 const statusEl = document.getElementById("status");
@@ -78,9 +80,11 @@ function setStatus(message) {
 function updateCounter() {
   if (imageList.length === 0) {
     counter.textContent = "0 / 0";
+    jumpInput.value = "1";
     return;
   }
   counter.textContent = `${currentIndex + 1} / ${imageList.length}`;
+  jumpInput.value = String(currentIndex + 1);
 }
 
 function clampIndex(index) {
@@ -324,12 +328,46 @@ async function navigateWithAutoSave(targetIndex) {
   await loadImageAt(targetIndex);
 }
 
+async function jumpToImageNumber() {
+  if (!imageList.length) {
+    return;
+  }
+
+  const requestedNumber = Number(jumpInput.value);
+  if (!Number.isFinite(requestedNumber) || !Number.isInteger(requestedNumber)) {
+    setStatus("Invalid image number.");
+    jumpInput.value = String(currentIndex + 1);
+    return;
+  }
+
+  const targetNumber = Math.max(1, Math.min(imageList.length, requestedNumber));
+  const targetIndex = targetNumber - 1;
+
+  if (targetIndex === currentIndex) {
+    jumpInput.value = String(currentIndex + 1);
+    return;
+  }
+
+  await navigateWithAutoSave(targetIndex);
+}
+
 prevBtn.addEventListener("click", async () => {
   await navigateWithAutoSave(currentIndex - 1);
 });
 
 nextBtn.addEventListener("click", async () => {
   await navigateWithAutoSave(currentIndex + 1);
+});
+
+jumpBtn.addEventListener("click", async () => {
+  await jumpToImageNumber();
+});
+
+jumpInput.addEventListener("keydown", async (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    await jumpToImageNumber();
+  }
 });
 
 clearBtn.addEventListener("click", () => {

@@ -34,6 +34,7 @@ Then open `http://127.0.0.1:5000`.
 - Draw: click/drag on image
 - Brush size: slider in toolbar
 - Previous/Next image: buttons or left/right arrows (auto-saves current mask first)
+- Jump to image: enter number and press `Go` (or `Enter`) to jump directly (auto-saves current mask first)
 - Clear mask: reset current mask to black
 
 ## Output format
